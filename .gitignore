@@ -1,0 +1,23 @@
+# OS / editor
+.DS_Store
+.idea/
+.vscode/
+*.swp
+
+# Secrets and local config
+.env
+*.local.yaml
+*.key
+*.pem
+
+# Build artifacts
+node_modules/
+dist/
+build/
+target/
+*.wasm
+__pycache__/
+
+# Helm / k8s generated
+charts/*.tgz
+.kube/

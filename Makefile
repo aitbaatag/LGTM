@@ -1,0 +1,56 @@
+# =============================================================================
+# LGTM - Makefile
+# =============================================================================
+CLUSTER_NAME ?= lgtm
+KIND_CONFIG  := k8s/cluster/kind-config.yaml
+NAMESPACE    := lgtm
+HOSTS_LINE   := 127.0.0.1 lgtm.local grafana.lgtm.local ipfs.lgtm.local
+
+.DEFAULT_GOAL := help
+.PHONY: help all install cluster ingress build deploy observability app ipfs \
+        hosts status logs clean re
+
+help: ## Show this help
+	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | \
+		awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-15s\033[0m %s\n", $$1, $$2}'
+
+all: install deploy hosts ## Install, deploy and configure hosts
+
+install: ## Install required packages (docker, kubectl, kind, helm...)
+	@bash scripts/install-deps.sh
+
+cluster: ## Create the local Kubernetes cluster
+	@kind get clusters | grep -qx $(CLUSTER_NAME) || \
+		kind create cluster --name $(CLUSTER_NAME) --config $(KIND_CONFIG)
+	@kubectl apply -f k8s/cluster/namespace.yaml
+
+ingress: ## Install the ingress controller
+	@echo "TODO: install ingress-nginx and wait until ready"
+
+build: ## Build and load application images into the cluster
+	@echo "TODO: docker build backend/frontend + kind load docker-image"
+
+observability: ## Deploy Loki, Tempo, Prometheus/Mimir, OTel Collector, Grafana
+	@echo "TODO: apply k8s/observability/*"
+
+ipfs: ## Deploy the IPFS node and gateway
+	@echo "TODO: apply k8s/ipfs/*"
+
+app: ## Deploy backend and frontend
+	@echo "TODO: apply k8s/app/*"
+
+deploy: cluster ingress build observability ipfs app ## Deploy the whole infrastructure
+
+hosts: ## Add lgtm.local hostnames to /etc/hosts
+	@grep -q "lgtm.local" /etc/hosts || echo "$(HOSTS_LINE)" | sudo tee -a /etc/hosts
+
+status: ## Show pods and ingresses
+	@kubectl get pods,svc,ingress -A
+
+logs: ## Tail backend logs
+	@kubectl -n $(NAMESPACE) logs -l app=backend -f --tail=100
+
+clean: ## Delete the cluster
+	@kind delete cluster --name $(CLUSTER_NAME)
+
+re: clean deploy ## Rebuild everything from scratch
