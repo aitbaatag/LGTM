@@ -41,8 +41,3 @@ TODO: diagram + explanation of each component and technical choices.
 - IPFS docs: https://docs.ipfs.tech/
 - WASI / Wasmtime docs: https://wasmtime.dev/
 - Kubernetes docs: https://kubernetes.io/docs/
-
-### Use of AI
-
-TODO: describe for which tasks and which parts of the project AI was used
-(e.g. generated the repo scaffolding script, reviewed by both of us).
