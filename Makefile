@@ -24,8 +24,12 @@ cluster: ## Create the local Kubernetes cluster
 		kind create cluster --name $(CLUSTER_NAME) --config $(KIND_CONFIG)
 	@kubectl apply -f k8s/cluster/namespace.yaml
 
-ingress: ## Install the ingress controller
-	@echo "TODO: install ingress-nginx and wait until ready"
+ingress: ## Install the Traefik ingress controller
+	@helm repo add traefik https://traefik.github.io/charts >/dev/null 2>&1 || true
+	@helm repo update traefik
+	@helm upgrade --install traefik traefik/traefik \
+		--namespace traefik --create-namespace \
+		--values k8s/ingress/traefik-values.yaml --wait --timeout 3m
 
 build: ## Build and load application images into the cluster
 	@echo "TODO: docker build backend/frontend + kind load docker-image"
