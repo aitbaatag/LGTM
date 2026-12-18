@@ -35,7 +35,11 @@ build: ## Build and load application images into the cluster
 	@echo "TODO: docker build backend/frontend + kind load docker-image"
 
 observability: ## Deploy Loki, Tempo, Prometheus/Mimir, OTel Collector, Grafana
-	@echo "TODO: apply k8s/observability/*"
+	@helm repo add open-telemetry https://open-telemetry.github.io/opentelemetry-helm-charts >/dev/null 2>&1 || true
+	@helm repo update open-telemetry
+	@helm upgrade --install otel-collector open-telemetry/opentelemetry-collector \
+		--namespace $(NAMESPACE) --create-namespace \
+		--values k8s/observability/otel-collector/values.yaml --wait --timeout 3m
 
 ipfs: ## Deploy the IPFS node and gateway
 	@echo "TODO: apply k8s/ipfs/*"

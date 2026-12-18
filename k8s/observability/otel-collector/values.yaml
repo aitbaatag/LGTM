@@ -1,0 +1,11 @@
+mode: deployment
+
+image:
+  repository: otel/opentelemetry-collector-contrib
+
+fullnameOverride: otel-collector
+
+config:
+  exporters:
+    debug:
+      verbosity: detailed
