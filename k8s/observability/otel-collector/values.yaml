@@ -13,9 +13,15 @@ config:
       endpoint: tempo:4317
       tls:
         insecure: true
+    prometheusremotewrite:
+      endpoint: http://prometheus-server:80/api/v1/write
   service:
     pipelines:
       traces:
         receivers: [otlp]
         processors: [memory_limiter, batch]
         exporters: [otlp_grpc/tempo, debug]
+      metrics:
+        receivers: [otlp]
+        processors: [memory_limiter, batch]
+        exporters: [prometheusremotewrite, debug]

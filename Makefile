@@ -36,12 +36,16 @@ build: ## Build and load application images into the cluster
 
 observability: ## Deploy OTel Collector and the storage backends
 	@helm repo add grafana-community https://grafana-community.github.io/helm-charts >/dev/null 2>&1 || true
+	@helm repo add prometheus-community https://prometheus-community.github.io/helm-charts >/dev/null 2>&1 || true
 	@helm repo add open-telemetry https://open-telemetry.github.io/opentelemetry-helm-charts >/dev/null 2>&1 || true
-	@helm repo update grafana-community open-telemetry
-	@helm upgrade --install tempo grafana-community/tempo \
+	@helm repo update grafana-community prometheus-community open-telemetry
+	@helm upgrade --install prometheus prometheus-community/prometheus --version 31.3.1 \
+		--namespace $(NAMESPACE) --create-namespace \
+		--values k8s/observability/prometheus/values.yaml --wait --timeout 5m
+	@helm upgrade --install tempo grafana-community/tempo --version 3.2.2 \
 		--namespace $(NAMESPACE) --create-namespace \
 		--values k8s/observability/tempo/values.yaml --wait --timeout 5m
-	@helm upgrade --install otel-collector open-telemetry/opentelemetry-collector \
+	@helm upgrade --install otel-collector open-telemetry/opentelemetry-collector --version 0.185.0 \
 		--namespace $(NAMESPACE) --create-namespace \
 		--values k8s/observability/otel-collector/values.yaml --wait --timeout 3m
 
