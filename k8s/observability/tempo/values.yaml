@@ -1,0 +1,7 @@
+# Fixed service name so the Collector can reach it at "tempo:4317"
+fullnameOverride: tempo
+
+# Keep traces across pod restarts
+persistence:
+  enabled: true
+  size: 5Gi

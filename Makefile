@@ -34,9 +34,13 @@ ingress: ## Install the Traefik ingress controller
 build: ## Build and load application images into the cluster
 	@echo "TODO: docker build backend/frontend + kind load docker-image"
 
-observability: ## Deploy Loki, Tempo, Prometheus/Mimir, OTel Collector, Grafana
+observability: ## Deploy OTel Collector and the storage backends
+	@helm repo add grafana-community https://grafana-community.github.io/helm-charts >/dev/null 2>&1 || true
 	@helm repo add open-telemetry https://open-telemetry.github.io/opentelemetry-helm-charts >/dev/null 2>&1 || true
-	@helm repo update open-telemetry
+	@helm repo update grafana-community open-telemetry
+	@helm upgrade --install tempo grafana-community/tempo \
+		--namespace $(NAMESPACE) --create-namespace \
+		--values k8s/observability/tempo/values.yaml --wait --timeout 5m
 	@helm upgrade --install otel-collector open-telemetry/opentelemetry-collector \
 		--namespace $(NAMESPACE) --create-namespace \
 		--values k8s/observability/otel-collector/values.yaml --wait --timeout 3m
