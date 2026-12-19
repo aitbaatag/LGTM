@@ -45,14 +45,18 @@ where Traefik (the ingress controller) picks the service from the hostname.
 
 ### 2. Telemetry pipeline
 
-The backend never talks to Tempo, Prometheus or Loki directly. It pushes all
-three signals with OTLP to the OpenTelemetry Collector, which routes each one to
-the right store. Grafana queries the three stores.
+Two different paths feed the stores:
+
+- **Push (application telemetry).** The backend never talks to Tempo, Prometheus
+  or Loki directly. It pushes all three signals with OTLP to the OpenTelemetry
+  Collector, which routes each one to the right store.
+- **Pull (server and cluster metrics).** Prometheus scrapes `/metrics` endpoints
+  itself (node-exporter, kube-state-metrics, kubelet and cAdvisor). These targets
+  are an optional bonus and are not part of the Collector pipeline.
+
+Grafana queries the three stores.
 
 ![Telemetry pipeline with ports](docs/diagrams/telemetry-pipeline.svg)
-
-Server and cluster metrics (node-exporter, kube-state-metrics) do not go through
-the Collector: Prometheus scrapes them directly.
 
 Correlations configured in Grafana:
 
