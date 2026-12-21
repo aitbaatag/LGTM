@@ -45,6 +45,9 @@ observability: ## Deploy OTel Collector and the storage backends
 	@helm upgrade --install tempo grafana-community/tempo --version 3.2.2 \
 		--namespace $(NAMESPACE) --create-namespace \
 		--values k8s/observability/tempo/values.yaml --wait --timeout 5m
+	@helm upgrade --install loki grafana-community/loki --version 22.6.0 \
+		--namespace $(NAMESPACE) --create-namespace \
+		--values k8s/observability/loki/values.yaml --wait --timeout 5m
 	@helm upgrade --install otel-collector open-telemetry/opentelemetry-collector --version 0.185.0 \
 		--namespace $(NAMESPACE) --create-namespace \
 		--values k8s/observability/otel-collector/values.yaml --wait --timeout 3m

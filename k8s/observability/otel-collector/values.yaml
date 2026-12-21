@@ -15,6 +15,8 @@ config:
         insecure: true
     prometheusremotewrite:
       endpoint: http://prometheus-server:80/api/v1/write
+    otlp_http/loki:
+      endpoint: http://loki:3100/otlp
   service:
     pipelines:
       traces:
@@ -25,3 +27,7 @@ config:
         receivers: [otlp]
         processors: [memory_limiter, batch]
         exporters: [prometheusremotewrite, debug]
+      logs:
+        receivers: [otlp]
+        processors: [memory_limiter, batch]
+        exporters: [otlp_http/loki, debug]
