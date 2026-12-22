@@ -67,7 +67,8 @@ grafana-password: ## Print the Grafana admin password
 	@kubectl -n $(NAMESPACE) get secret grafana-admin -o jsonpath='{.data.admin-password}' | base64 -d; echo
 
 ipfs: ## Deploy the IPFS node and gateway
-	@echo "TODO: apply k8s/ipfs/*"
+	@kubectl apply -f k8s/ipfs/
+	@kubectl -n $(NAMESPACE) rollout status statefulset/ipfs --timeout=180s
 
 app: ## Deploy backend and frontend
 	@echo "TODO: apply k8s/app/*"

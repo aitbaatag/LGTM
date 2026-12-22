@@ -79,7 +79,7 @@ Run click as one tree.
 | Tempo | 4317, 3200 | OTLP in, query API | No |
 | Prometheus | 80 (service), 9090 (pod) | Remote write in, query API | No |
 | Loki | 3100 | OTLP in, query API | No |
-| Grafana | 3000 | Web UI | Yes, `grafana.lgtm.local` |
+| Grafana | 80 (service), 3000 (pod) | Web UI | Yes, `grafana.lgtm.local` |
 | IPFS (Kubo) | 5001 | API, used by the backend only | No |
 | IPFS (Kubo) | 8080 | HTTP gateway | Yes, `ipfs.lgtm.local` |
 | IPFS (Kubo) | 4001 | Swarm (peers) | Needs inbound reachability |
