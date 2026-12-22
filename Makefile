@@ -52,13 +52,27 @@ observability: ## Deploy OTel Collector and the storage backends
 		--namespace $(NAMESPACE) --create-namespace \
 		--values k8s/observability/otel-collector/values.yaml --wait --timeout 3m
 
+grafana: ## Deploy Grafana with provisioned datasources and dashboards
+	@kubectl -n $(NAMESPACE) get secret grafana-admin >/dev/null 2>&1 || \
+		kubectl -n $(NAMESPACE) create secret generic grafana-admin \
+			--from-literal=admin-user=admin \
+			--from-literal=admin-password="$$(head -c 18 /dev/urandom | base64)"
+	@kubectl -n $(NAMESPACE) create configmap lgtm-dashboards --from-file=dashboards/ \
+		--dry-run=client -o yaml | kubectl apply -f -
+	@helm upgrade --install grafana grafana-community/grafana --version 15.5.0 \
+		--namespace $(NAMESPACE) --create-namespace \
+		--values k8s/observability/grafana/values.yaml --wait --timeout 5m
+
+grafana-password: ## Print the Grafana admin password
+	@kubectl -n $(NAMESPACE) get secret grafana-admin -o jsonpath='{.data.admin-password}' | base64 -d; echo
+
 ipfs: ## Deploy the IPFS node and gateway
 	@echo "TODO: apply k8s/ipfs/*"
 
 app: ## Deploy backend and frontend
 	@echo "TODO: apply k8s/app/*"
 
-deploy: cluster ingress build observability ipfs app ## Deploy the whole infrastructure
+deploy: cluster ingress build observability grafana ipfs app ## Deploy the whole infrastructure
 
 hosts: ## Add lgtm.local hostnames to /etc/hosts
 	@grep -q "lgtm.local" /etc/hosts || echo "$(HOSTS_LINE)" | sudo tee -a /etc/hosts

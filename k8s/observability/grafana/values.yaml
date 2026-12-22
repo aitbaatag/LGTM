@@ -1,0 +1,85 @@
+fullnameOverride: grafana
+
+# Admin credentials come from a Secret created by the Makefile (not stored in git)
+admin:
+  existingSecret: grafana-admin
+  userKey: admin-user
+  passwordKey: admin-password
+
+persistence:
+  enabled: true
+  size: 1Gi
+
+ingress:
+  enabled: true
+  ingressClassName: traefik
+  hosts:
+    - grafana.lgtm.local
+  path: /
+
+grafana.ini:
+  server:
+    domain: grafana.lgtm.local
+    root_url: http://grafana.lgtm.local
+  analytics:
+    reporting_enabled: false
+    check_for_updates: false
+
+# Datasources as code, including the correlation settings.
+# "$$" escapes "$" so Grafana does not treat ${...} as an environment variable.
+datasources:
+  datasources.yaml:
+    apiVersion: 1
+    datasources:
+      - name: Prometheus
+        type: prometheus
+        uid: prometheus
+        access: proxy
+        url: http://prometheus-server:80
+        isDefault: true
+        jsonData:
+          httpMethod: POST
+          exemplarTraceIdDestinations:        # metrics -> traces
+            - name: trace_id
+              datasourceUid: tempo
+      - name: Tempo
+        type: tempo
+        uid: tempo
+        access: proxy
+        url: http://tempo:3200
+        jsonData:
+          tracesToLogsV2:                     # traces -> logs
+            datasourceUid: loki
+            spanStartTimeShift: "-5m"
+            spanEndTimeShift: "5m"
+            customQuery: true
+            query: '{service_name=~".+"} | trace_id="$${__trace.traceId}"'
+      - name: Loki
+        type: loki
+        uid: loki
+        access: proxy
+        url: http://loki:3100
+        jsonData:
+          derivedFields:                      # logs -> traces
+            - name: TraceID
+              matcherType: label
+              matcherRegex: trace_id
+              url: "$${__value.raw}"
+              datasourceUid: tempo
+              urlDisplayLabel: View trace
+
+# Dashboards as code: JSON files from dashboards/ mounted via a ConfigMap
+dashboardProviders:
+  dashboardproviders.yaml:
+    apiVersion: 1
+    providers:
+      - name: lgtm
+        folder: LGTM
+        type: file
+        disableDeletion: false
+        allowUiUpdates: false
+        options:
+          path: /var/lib/grafana/dashboards/lgtm
+
+dashboardsConfigMaps:
+  lgtm: lgtm-dashboards
