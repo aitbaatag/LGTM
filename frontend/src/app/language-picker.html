@@ -1,0 +1,46 @@
+<button
+  #trigger
+  type="button"
+  class="trigger"
+  role="combobox"
+  aria-label="Programming language"
+  aria-haspopup="listbox"
+  [attr.aria-expanded]="active() !== null"
+  [attr.aria-controls]="active() !== null ? 'languages' : null"
+  [attr.aria-activedescendant]="active() !== null ? 'lang-' + active() : null"
+  [disabled]="disabled()"
+  (click)="trigger.focus(); toggle()"
+  (keydown)="navigate($event)"
+>
+  <app-language-icon class="compact" [language]="selected().id" />
+  {{ selected().name }}
+  <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true">
+    <path d="m6 9 6 6 6-6" />
+  </svg>
+</button>
+@if (active() !== null && !disabled()) {
+  <div class="menu">
+    <div class="label" id="language-label">Language</div>
+    <div id="languages" role="listbox" aria-labelledby="language-label">
+      @for (lang of options; track lang.id; let i = $index) {
+        <div
+          role="option"
+          [id]="'lang-' + i"
+          [attr.aria-selected]="lang.id === selected().id"
+          [class.active]="active() === i"
+          (pointermove)="active.set(i)"
+          (mousedown)="$event.preventDefault()"
+          (click)="choose(i)"
+        >
+          <app-language-icon [language]="lang.id" />
+          {{ lang.name }}
+          @if (lang.id === selected().id) {
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="m5 12 4.5 4.5L19 7" />
+            </svg>
+          }
+        </div>
+      }
+    </div>
+  </div>
+}

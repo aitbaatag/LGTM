@@ -1,0 +1,77 @@
+# Local development only: runs the web application (frontend + backend) with stand-ins for
+# the pieces owned by the rest of the team (IPFS node and the observability stack).
+# The real deployment is Kubernetes; the security settings below are the ones to copy there.
+#
+#   docker compose -f compose.dev.yaml up --build
+#   Playground  http://localhost:8088      Grafana  http://localhost:3000 (admin/admin)
+#   IPFS gateway http://localhost:8081
+
+name: lgtm-dev
+
+services:
+  frontend:
+    build: ./frontend
+    ports: ["8088:8080"]
+    environment:
+      BACKEND_URL: http://backend:8080
+    depends_on: [backend]
+
+  backend:
+    build:
+      context: ./backend
+      target: api
+    volumes: [worker-socket:/worker:ro]
+    # Swagger UI at http://127.0.0.1:8080/swagger-ui/index.html
+    ports: ["127.0.0.1:8080:8080"]
+    environment:
+      LGTM_IPFS_API_URL: http://ipfs:5001
+      LGTM_IPFS_GATEWAY_URL: http://localhost:8081
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://telemetry:4318
+      OTEL_METRIC_EXPORT_INTERVAL: "5000"
+    # Hardening the Kubernetes pod must keep (securityContext equivalents):
+    user: "10001:10001"
+    read_only: true
+    tmpfs:
+      - /tmp:size=256m,mode=1777
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 1g
+    cpus: 2
+    pids_limit: 256
+    depends_on: [ipfs, telemetry, worker]
+
+  worker:
+    build:
+      context: ./backend
+      target: worker
+    network_mode: none
+    init: true
+    restart: on-failure
+    user: "10001:10001"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 1g
+    cpus: 2
+    pids_limit: 128
+    volumes: [worker-socket:/worker]
+    tmpfs: ["/tmp:size=384m,mode=1777,noexec,nosuid,nodev"]
+
+  # Stand-in for the team's Kubo deployment. The RPC API (5001) is admin-level:
+  # it is not published to the host here and must stay cluster-internal in Kubernetes.
+  ipfs:
+    image: ipfs/kubo:latest
+    ports:
+      - "127.0.0.1:8081:8080"
+      - "4001:4001"
+      - "4001:4001/udp"
+    volumes: [ipfs-data:/data/ipfs]
+
+  # Stand-in for the team's Grafana + Loki + Tempo + Prometheus + collector.
+  telemetry:
+    image: grafana/otel-lgtm:latest
+    ports: ["3000:3000"]
+
+volumes:
+  ipfs-data:
+  worker-socket:

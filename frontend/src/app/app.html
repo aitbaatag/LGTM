@@ -1,0 +1,385 @@
+<svg width="0" height="0" style="position: absolute" aria-hidden="true">
+  <defs>
+    <path id="expand" d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5" />
+    <path id="collapse" d="M4 9h5V4m6 0v5h5M4 15h5v5m6 0v-5h5" />
+    <g id="duplicate">
+      <rect x="8" y="8" width="12" height="13" rx="2" />
+      <path d="M15 5V3H5Q3 3 3 5V16H5" />
+    </g>
+    <path id="check" d="m4 12 5 5L20 6" />
+  </defs>
+</svg>
+<div class="shell" [class.dark]="dark()" [class.landing]="!nav.playing()">
+  <header class="bar">
+    <h1><a class="brand" href="./#" aria-label="LGTM Playground home">
+      <img src="mark.svg" alt="" width="46" />LGTM <span>Playground</span>
+    </a></h1>
+    @if (nav.playing()) {
+    <app-language-picker
+      [class.light]="!dark()"
+      [selected]="language()"
+      [disabled]="running()"
+      (picked)="selectLanguage($event)"
+    />
+    }
+    <button
+      title="Playground help"
+      aria-label="Playground help"
+      (click)="help.showModal()"
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="12" cy="12" r="9" />
+        <path d="M9 9a3 3 0 1 1 5 2.2Q12 12.5 12 14m0 3v.1" />
+      </svg>
+    </button>
+    <button
+      title="Toggle dark mode"
+      aria-label="Dark mode"
+      [attr.aria-pressed]="dark()"
+      (click)="toggleTheme()"
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        @if (dark()) {
+        <circle cx="12" cy="12" r="4" />
+        <path
+          d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1"
+        />
+        } @else {
+        <path d="M21 14A9 9 0 0 1 10 3 9.2 9.2 0 1 0 21 14Z" />
+        }
+      </svg>
+    </button>
+    @if (nav.playing()) {
+    <div class="divider"></div>
+    <button class="run" (click)="run()" [disabled]="running()">
+      @if (running()) {
+      <span class="spinner"></span> Running } @else {
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path
+          fill="currentColor"
+          d="M6 4Q6 2 8 3L21 11Q22 12 21 13L8 21Q6 22 6 20Z"
+        />
+      </svg>
+      Run <kbd>{{ shortcut }} Enter</kbd>
+      }
+    </button>
+    }
+  </header>
+  @if (!nav.playing()) {
+    <app-welcome />
+  }
+  @if (nav.opened()) {
+  <main [hidden]="!nav.playing()" [class.full]="expanded()">
+    <section
+      class="editor"
+      [hidden]="expanded() === 'output'"
+      aria-label="Code"
+    >
+      @for (current of [language()]; track current.id) {
+      <div class="tools">
+        <h2>
+          <svg class="code" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="m7 7-5 5 5 5M17 7l5 5-5 5M14 4l-4 16" /></svg
+          >{{ language().file }}
+        </h2>
+        <button
+          title="Reset example"
+          aria-label="Reset example"
+          (click)="editor.setText(language().source)"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 5v6h6M4 10a8 8 0 1 1 1 7" />
+          </svg>
+        </button>
+        <button title="Copy code" aria-label="Copy code" (click)="copySource()">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            @if (sourceCopied()) {
+            <path d="m4 12 5 5L20 6" />
+            } @else {
+            <rect x="8" y="8" width="12" height="13" rx="2" />
+            <path d="M15 5V3H5Q3 3 3 5V16H5" />
+            }
+          </svg>
+        </button>
+        <button
+          [title]="expanded() ? 'Restore panels' : 'Expand editor'"
+          (click)="expanded.set(expanded() ? null : 'editor')"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <use [attr.href]="expanded() ? '#collapse' : '#expand'" />
+          </svg>
+        </button>
+      </div>
+      <app-code-editor
+        #editor
+        [initial]="source()"
+        [language]="current"
+        (position)="position.set($event)"
+        (changed)="source.set($event)"
+        (runRequested)="run()"
+      />
+      }
+      <div class="status">
+        <b>{{ language().name }}</b><span>{{ language().runtime }}</span
+        ><span>{{ position() }}</span>
+      </div>
+    </section>
+    <section
+      class="output"
+      [hidden]="expanded() === 'editor'"
+      aria-label="Output"
+    >
+      <div class="tools">
+        <h2>
+          <svg class="code" viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="2" y="4" width="20" height="16" rx="3" />
+            <path d="m6 9 3 3-3 3m6 0h5" /></svg
+          >Output
+        </h2>
+        <button
+          title="Clear output"
+          aria-label="Clear output"
+          [disabled]="!result() && !requestError()"
+          (click)="clear()"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7" />
+          </svg>
+        </button>
+        <button
+          [title]="expanded() ? 'Restore panels' : 'Expand output'"
+          (click)="expanded.set(expanded() ? null : 'output')"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <use [attr.href]="expanded() ? '#collapse' : '#expand'" />
+          </svg>
+        </button>
+      </div>
+      <div class="result" aria-live="polite">
+        @if (running()) {
+        <p class="verdict waiting">Compiling and running your code</p>
+        } @else if (requestError(); as message) {
+        <p class="verdict failed">Could not run</p>
+        <p role="alert">{{ message }}</p>
+        } @else if (result(); as r) {
+        <div class="outcome">
+          <p class="verdict" [class.failed]="r.status !== 'SUCCESS'">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              @if (r.status === 'SUCCESS') {
+              <use href="#check" />
+              } @else {
+              <path d="M12 5v9m0 4v.2" />
+              }
+            </svg>
+            {{ verdict() }}
+          </p>
+          @if (bars().length) {
+          <span class="total" title="Sum of recorded phases">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="14" r="8" />
+              <path d="M10 2h4m-2 8v4l3 2m3-8 2-2" />
+            </svg>
+            {{ totalMs() }} ms
+          </span>
+          }
+        </div>
+        @if (bars().length) {
+        <div class="timings">
+          <div class="caption">
+            <h2>Execution time</h2>
+            <div class="switch" role="group" aria-label="Timing chart">
+              <button
+                title="Breakdown"
+                aria-label="Breakdown"
+                [attr.aria-pressed]="!timeline()"
+                (click)="timeline.set(false)"
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path stroke-width="5" d="M4 6h16M4 12h10M4 18h5" />
+                </svg>
+              </button>
+              <button
+                title="Timeline"
+                aria-label="Timeline"
+                [attr.aria-pressed]="timeline()"
+                (click)="timeline.set(true)"
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path stroke-width="4" d="M3 6h7m0 6h6m0 6h5" />
+                </svg>
+              </button>
+            </div>
+          </div>
+          @if (!timeline() && totalMs()) {
+          <div class="segments" aria-hidden="true">
+            @for (bar of bars(); track bar.kind) { @if (bar.ms) {
+            <span
+              [class]="bar.kind"
+              [class.failed]="bar.failed"
+              [style.flex-grow]="bar.ms"
+              [title]="bar.name + ' · ' + bar.ms + ' ms'"
+            ></span>
+            } }
+          </div>
+          }
+          <dl
+            [class.timeline]="timeline()"
+            aria-label="Time spent in each phase"
+          >
+            @for (bar of bars(); track bar.kind) {
+            <div [class]="bar.kind" [class.failed]="bar.failed">
+              <dt>
+                {{ bar.name }} @if (bar.failed) {
+                <small>failed</small>
+                }
+              </dt>
+              @if (timeline()) {
+              <dd class="track" aria-hidden="true">
+                <span
+                  [style.left.%]="bar.leftPct"
+                  [style.width.%]="bar.widthPct"
+                ></span>
+              </dd>
+              }
+              <dd>{{ bar.ms }} <small>ms</small></dd>
+            </div>
+            }
+          </dl>
+        </div>
+        }
+
+        <!-- Interpolation escapes text: program output is never rendered as HTML. -->
+        @if (r.stdout) {
+        <div class="stream">
+          <div class="caption">
+            <h2>
+              {{ r.status === 'OUTPUT_LIMIT' ? 'Partial output' : 'Console' }}
+            </h2>
+            <button
+              title="Copy output"
+              aria-label="Copy output"
+              (click)="copy('output', r.stdout)"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <use
+                  [attr.href]="copied() === 'output' ? '#check' : '#duplicate'"
+                />
+              </svg>
+            </button>
+          </div>
+          <pre>{{ r.stdout }}</pre>
+        </div>
+        } @else if (r.status === 'SUCCESS') {
+        <p class="note">The program printed nothing.</p>
+        } @if (r.stderr) {
+        <div class="stream" [class.problem]="r.status !== 'SUCCESS'">
+          <h2>
+            {{ r.status === 'COMPILE_ERROR' ? 'Compiler messages' : 'Error
+            output' }}
+          </h2>
+          <pre>{{ r.stderr }}</pre>
+        </div>
+        } @if (r.truncated && r.status !== 'OUTPUT_LIMIT') {
+        <p class="note">Messages were cut at the size limit.</p>
+        } @if (r.ipfs; as link) {
+        <div class="share">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 2 3 7v10l9 5 9-5V7ZM3 7l9 5 9-5m-9 5v10" />
+          </svg>
+          <div>
+            <a
+              [href]="link.url"
+              [title]="link.url"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              View on IPFS
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M5 19 19 5M6 5h13v13" />
+              </svg>
+            </a>
+            <p>{{ language().file }} · output.txt</p>
+          </div>
+          <button (click)="copy('link', link.url)">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              @if (copied() === 'link') {
+              <use href="#check" />
+              } @else {
+              <path
+                d="M10 7H7a5 5 0 0 0 0 10h3m4 0h3a5 5 0 0 0 0-10h-3M8 12h8"
+              />
+              }
+            </svg>
+            {{ copied() === 'link' ? 'Copied' : 'Copy link' }}
+          </button>
+        </div>
+        } @else if (r.warning) {
+        <p class="warning" role="status">{{ r.warning }}</p>
+        }
+
+        <details class="facts">
+          <summary>Run details</summary>
+          <dl>
+            @for ( item of [ { name: 'Trace ID', value: r.traceId }, { name:
+            'Code hash', value: r.codeHash }, { name: 'IPFS URL', value:
+            r.ipfs?.url }, ]; track item.name ) { @if (item.value; as value) {
+            <div>
+              <dt>{{ item.name }}</dt>
+              <dd>{{ value }}</dd>
+              <dd>
+                <button
+                  [title]="'Copy ' + item.name"
+                  (click)="copy(item.name, value)"
+                >
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <use
+                      [attr.href]="copied() === item.name ? '#check' : '#duplicate'"
+                    />
+                  </svg>
+                </button>
+              </dd>
+            </div>
+            } }
+          </dl>
+        </details>
+        } @else {
+        <div class="empty">
+          <img src="ready.svg" alt="" />
+          <strong>Ready to run</strong>
+          <p>
+            Press <b>Run</b> to run your {{ language().name }} code<br />and see
+            the output here.
+          </p>
+        </div>
+        }
+      </div>
+    </section>
+  </main>
+  }
+  <footer>
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <circle cx="12" cy="12" r="9" />
+      <path d="M3 12h18M12 3q-8 9 0 18 8-9 0-18Z" />
+    </svg>
+    Successful runs publish your code and output publicly and permanently to
+    IPFS.
+  </footer>
+  <dialog #help aria-labelledby="help-title">
+    <h2 id="help-title">Using the playground</h2>
+    <p>
+      Edit {{ language().file }} and press <b>{{ shortcut }} Enter</b> in the
+      editor to run {{ language().name }} in the sandbox.
+    </p>
+    <p>
+      Programs have 5 seconds and 10 kB of output. WebAssembly has 10 MB of
+      linear memory. Java 17 uses a 32 MB heap and Python has a 64 MB address
+      space. Both run offline with restricted file access. @if (language().id
+      === 'java') { Use a class named Main without a package declaration. }
+    </p>
+    <p>
+      Successful runs publish {{ language().file }} and output.txt to IPFS. Keep
+      secrets out of your code.
+    </p>
+    <button (click)="help.close()">Got it</button>
+  </dialog>
+</div>

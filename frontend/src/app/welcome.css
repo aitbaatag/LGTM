@@ -1,0 +1,90 @@
+:host {
+  display: grid;
+  width: min(100%, 1460px);
+  margin: auto;
+}
+main {
+  grid-template-columns: 1.13fr 1fr;
+  grid-template-rows: minmax(clamp(380px, 54vh, 620px), auto) auto;
+  gap: 14px;
+}
+.intro, .art {
+  border-radius: clamp(32px, 4vw, 64px);
+  display: flex;
+  justify-content: center;
+}
+.intro {
+  flex-direction: column;
+  background: var(--panel);
+  padding: clamp(32px, 4.5vw, 76px);
+}
+h2 {
+  display: block;
+  font-size: clamp(44px, 5.95vw, 90px);
+  font-weight: 730;
+  letter-spacing: normal;
+  line-height: 1.01;
+  margin: 0;
+}
+h2 span { color: var(--primary); }
+p { color: var(--muted); line-height: 1.48; }
+.intro p {
+  font-size: clamp(17px, 1.4vw, 21px);
+  max-width: 39ch;
+  margin: 22px 0 32px;
+}
+.enter {
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: center;
+  gap: 22px;
+  padding: 0 28px;
+  min-height: 64px;
+  border-radius: 40px;
+  color: var(--surface);
+  background: var(--primary);
+  font-size: 19px;
+  font-weight: 640;
+  text-decoration: none;
+}
+.enter svg { width: 26px; height: 26px; }
+.enter:hover { border-radius: 20px; }
+.enter:hover svg { transform: translateX(4px); }
+.enter:active { transform: scale(.97); }
+.art {
+  position: relative;
+  overflow: hidden;
+  background: #c8b5ff;
+}
+.art img { position: absolute; width: 100%; height: 100%; object-fit: contain; }
+.features {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+article {
+  --accent: var(--primary);
+  background: color-mix(in srgb, var(--accent) 11%, var(--surface));
+  border-radius: 32px;
+  padding: clamp(22px, 2vw, 34px);
+}
+article:nth-child(2) { --accent: var(--teal); }
+article:nth-child(3) { --accent: var(--number); }
+article svg { color: var(--accent); width: 30px; height: 30px; display: block; }
+h3 { font-size: clamp(20px, 1.6vw, 26px); letter-spacing: -.03em; margin: 14px 0 4px; font-weight: 630; }
+@media (prefers-reduced-motion: no-preference) {
+  .enter, .enter svg { transition: transform .28s, border-radius .3s; }
+  .art img { animation: arrive .65s cubic-bezier(.2,.88,.25,1.18); }
+  @keyframes arrive { from { transform: scale(.85) rotate(-5deg); opacity: 0; } }
+}
+@media (max-width: 790px) {
+  main, .features { grid-template-columns: 1fr; grid-template-rows: auto; gap: 10px; }
+  .intro { padding: 36px 26px; }
+  h2 { font-size: clamp(40px, 10vw, 72px); }
+  .art { height: clamp(255px, 66vw, 390px); }
+  .enter { font-size: 17px; min-height: 56px; padding: 0 20px; gap: 12px; }
+  article { display: grid; grid-template-columns: 38px 1fr; gap: 4px 10px; }
+  article svg { grid-row: span 2; }
+  h3 { margin: 0; }
+}

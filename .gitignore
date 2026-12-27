@@ -21,3 +21,7 @@ __pycache__/
 # Helm / k8s generated
 charts/*.tgz
 .kube/
+
+# Local playground tools
+.playwright-mcp/
+*.iml
