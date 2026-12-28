@@ -8,7 +8,7 @@ HOSTS_LINE   := 127.0.0.1 lgtm.local grafana.lgtm.local ipfs.lgtm.local
 
 .DEFAULT_GOAL := help
 .PHONY: help all install cluster ingress build deploy observability app ipfs \
-        hosts status logs clean re
+        hosts status logs clean re grafana grafana-password grafana grafana-password
 
 help: ## Show this help
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | \
@@ -31,8 +31,11 @@ ingress: ## Install the Traefik ingress controller
 		--namespace traefik --create-namespace \
 		--values k8s/ingress/traefik-values.yaml --wait --timeout 3m
 
-build: ## Build and load application images into the cluster
-	@echo "TODO: docker build backend/frontend + kind load docker-image"
+build: ## Build application images and load them into the cluster
+	@docker build -t lgtm-backend:dev --target api backend/
+	@docker build -t lgtm-worker:dev --target worker backend/
+	@docker build -t lgtm-frontend:dev frontend/
+	@kind load docker-image lgtm-backend:dev lgtm-worker:dev lgtm-frontend:dev --name $(CLUSTER_NAME)
 
 observability: ## Deploy OTel Collector and the storage backends
 	@helm repo add grafana-community https://grafana-community.github.io/helm-charts >/dev/null 2>&1 || true
@@ -71,7 +74,10 @@ ipfs: ## Deploy the IPFS node and gateway
 	@kubectl -n $(NAMESPACE) rollout status statefulset/ipfs --timeout=180s
 
 app: ## Deploy backend and frontend
-	@echo "TODO: apply k8s/app/*"
+	@kubectl apply -f k8s/app/
+	@kubectl -n $(NAMESPACE) rollout restart deployment/backend deployment/frontend
+	@kubectl -n $(NAMESPACE) rollout status deployment/backend --timeout=240s
+	@kubectl -n $(NAMESPACE) rollout status deployment/frontend --timeout=180s
 
 deploy: cluster ingress build observability grafana ipfs app ## Deploy the whole infrastructure
 
@@ -82,7 +88,7 @@ status: ## Show pods and ingresses
 	@kubectl get pods,svc,ingress -A
 
 logs: ## Tail backend logs
-	@kubectl -n $(NAMESPACE) logs -l app=backend -f --tail=100
+	@kubectl -n $(NAMESPACE) logs -l app=backend -c api -f --tail=100
 
 clean: ## Delete the cluster
 	@kind delete cluster --name $(CLUSTER_NAME)

@@ -1,0 +1,129 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: backend
+  namespace: lgtm
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: backend }
+  template:
+    metadata:
+      labels: { app: backend }
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: api
+          image: lgtm-backend:dev
+          imagePullPolicy: IfNotPresent
+          ports:
+            - { name: http, containerPort: 8080 }
+          env:
+            - { name: LGTM_IPFS_API_URL, value: "http://ipfs:5001" }
+            - { name: LGTM_IPFS_GATEWAY_URL, value: "http://ipfs.lgtm.local" }
+            - { name: OTEL_SERVICE_NAME, value: backend }
+            - { name: OTEL_EXPORTER_OTLP_ENDPOINT, value: "http://otel-collector:4318" }
+            - { name: OTEL_EXPORTER_OTLP_PROTOCOL, value: "http/protobuf" }
+            - { name: OTEL_METRIC_EXPORT_INTERVAL, value: "5000" }
+          readinessProbe:
+            tcpSocket: { port: http }
+            initialDelaySeconds: 30            # JVM + agent start-up
+            periodSeconds: 10
+          resources:
+            requests: { cpu: 200m, memory: 512Mi }
+            limits: { cpu: "2", memory: 1Gi }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [ALL] }
+          volumeMounts:
+            - { name: worker-socket, mountPath: /worker, readOnly: true }
+            - { name: api-tmp, mountPath: /tmp }
+        - name: worker
+          image: lgtm-worker:dev
+          imagePullPolicy: IfNotPresent
+          resources:
+            limits: { cpu: "2", memory: 1Gi }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [ALL] }
+          volumeMounts:
+            - { name: worker-socket, mountPath: /worker }
+            - { name: worker-tmp, mountPath: /tmp }
+      volumes:
+        - { name: worker-socket, emptyDir: {} }
+        - { name: api-tmp, emptyDir: { medium: Memory, sizeLimit: 256Mi } }
+        - { name: worker-tmp, emptyDir: { medium: Memory, sizeLimit: 384Mi } }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: backend
+  namespace: lgtm
+spec:
+  selector: { app: backend }
+  ports:
+    - { name: http, port: 8080, targetPort: http }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: frontend
+  namespace: lgtm
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: frontend }
+  template:
+    metadata:
+      labels: { app: frontend }
+    spec:
+      containers:
+        - name: frontend
+          image: lgtm-frontend:dev
+          imagePullPolicy: IfNotPresent
+          ports:
+            - { name: http, containerPort: 8080 }
+          env:
+            - { name: BACKEND_URL, value: "http://backend:8080" }
+          readinessProbe:
+            tcpSocket: { port: http }
+            initialDelaySeconds: 3
+            periodSeconds: 10
+          resources:
+            requests: { cpu: 50m, memory: 64Mi }
+            limits: { memory: 256Mi }
+          securityContext:
+            allowPrivilegeEscalation: false
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: frontend
+  namespace: lgtm
+spec:
+  selector: { app: frontend }
+  ports:
+    - { name: http, port: 80, targetPort: http }
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: lgtm-app
+  namespace: lgtm
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: lgtm.local
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service: { name: frontend, port: { number: 80 } }
