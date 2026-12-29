@@ -221,7 +221,7 @@
     },
     {
       "id": 6,
-      "title": "Duration p95 by phase (dots = traces)",
+      "title": "Duration p95 by phase (diamonds = traces)",
       "type": "timeseries",
       "datasource": {
         "type": "prometheus",
@@ -237,7 +237,7 @@
         "defaults": {
           "unit": "s",
           "custom": {
-            "showPoints": "always"
+            "showPoints": "auto"
           }
         },
         "overrides": []
@@ -260,7 +260,7 @@
     {
       "id": 7,
       "title": "Execution time histogram",
-      "type": "bargauge",
+      "type": "heatmap",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -277,26 +277,33 @@
       },
       "targets": [
         {
-          "expr": "sum by (le) (max_over_time(lgtm_execution_duration_seconds_bucket{job=\"backend\",phase=\"execute\"}[$__range]))",
-          "instant": true,
-          "range": false,
+          "expr": "sum by (le) (increase(lgtm_execution_duration_seconds_bucket{job=\"backend\",phase=\"execute\",le!=\"+Inf\"}[$__rate_interval]))",
           "format": "heatmap",
           "legendFormat": "{{le}}",
+          "range": true,
+          "refId": "A",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
-          },
-          "refId": "A"
+          }
         }
       ],
       "options": {
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ]
+        "calculate": false,
+        "cellGap": 1,
+        "color": {
+          "scheme": "Oranges",
+          "mode": "scheme"
         },
-        "orientation": "vertical",
-        "displayMode": "basic"
+        "yAxis": {
+          "unit": "s"
+        },
+        "legend": {
+          "show": true
+        },
+        "tooltip": {
+          "mode": "single"
+        }
       },
       "description": "Number of executions per time bucket (seconds)"
     }
