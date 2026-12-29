@@ -18,6 +18,8 @@ ingress:
   path: /
 
 grafana.ini:
+  dashboards:
+    default_home_dashboard_path: /var/lib/grafana/dashboards/lgtm/metrics.json
   server:
     domain: grafana.lgtm.local
     root_url: http://grafana.lgtm.local
