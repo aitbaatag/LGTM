@@ -17,17 +17,38 @@ config:
       endpoint: http://prometheus-server:80/api/v1/write
     otlp_http/loki:
       endpoint: http://loki:3100/otlp
+  processors:
+    resource/drop_attributes: # Drop attributes that are not useful for our use case to reduce memory usage 
+      attributes:
+        - key: process.command_args
+          action: delete
+        - key: process.executable.path
+          action: delete
+        - key: process.runtime.description
+          action: delete
+        - key: process.runtime.name
+          action: delete
+        - key: process.runtime.version
+          action: delete
+        - key: os.description
+          action: delete
+        - key: os.type
+          action: delete
+        - key: os.version
+          action: delete
+        - key: host.arch
+          action: delete
   service:
     pipelines:
       traces:
         receivers: [otlp]
-        processors: [memory_limiter, batch]
+        processors: [memory_limiter, resource/drop_attributes, batch]
         exporters: [otlp_grpc/tempo, debug]
       metrics:
         receivers: [otlp]
-        processors: [memory_limiter, batch]
+        processors: [memory_limiter, resource/drop_attributes, batch]
         exporters: [prometheusremotewrite, debug]
       logs:
         receivers: [otlp]
-        processors: [memory_limiter, batch]
+        processors: [memory_limiter, resource/drop_attributes, batch]
         exporters: [otlp_http/loki, debug]

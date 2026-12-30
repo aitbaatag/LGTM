@@ -27,6 +27,12 @@ spec:
             - { name: LGTM_IPFS_API_URL, value: "http://ipfs:5001" }
             - { name: LGTM_IPFS_GATEWAY_URL, value: "http://ipfs.lgtm.local" }
             - { name: OTEL_SERVICE_NAME, value: backend }
+            - name: POD_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
+            - name: OTEL_RESOURCE_ATTRIBUTES
+              value: "service.instance.id=$(POD_NAME)"
             - { name: OTEL_EXPORTER_OTLP_ENDPOINT, value: "http://otel-collector:4318" }
             - { name: OTEL_EXPORTER_OTLP_PROTOCOL, value: "http/protobuf" }
             - { name: OTEL_METRIC_EXPORT_INTERVAL, value: "5000" }
